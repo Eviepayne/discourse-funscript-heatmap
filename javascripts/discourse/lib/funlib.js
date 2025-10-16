@@ -519,7 +519,7 @@ function oklch2hsl(input) {
   return rgb2hsl(oklch2rgb(value));
 }
 
-// ../../projects/funlib/src/misc.ts
+// ../../projects/funlib/src/utils/misc.ts
 function clamp2(value, left, right) {
   return Math.max(left, Math.min(right, value));
 }
@@ -575,7 +575,7 @@ function isEmpty(o) {
   return Object.keys(o).length === 0;
 }
 
-// ../../projects/funlib/src/converter.ts
+// ../../projects/funlib/src/utils/converter.ts
 function timeSpanToMs(timeSpan) {
   if (typeof timeSpan !== "string") {
     throw new TypeError("timeSpanToMs: timeSpan must be a string");
@@ -922,17 +922,17 @@ class Funscript {
   static Bookmark = FunBookmark;
   static Metadata = FunMetadata;
   static File = FunscriptFile;
-  static AxisScript = null;
+  static Channel = null;
   static mergeMultiAxis(scripts, options) {
     const allowMissingActions = options?.allowMissingActions ?? false;
     const combineSingleSecondaryChannel =
       options?.combineSingleSecondaryChannel ?? false;
-    const multiaxisScripts = scripts.filter((e) => e.listChannels.length);
-    const singleaxisScripts = scripts.filter((e) => !e.listChannels.length);
-    const groups = Object.groupBy(singleaxisScripts, (e) =>
+    const multiScriptChannels = scripts.filter((e) => e.listChannels.length);
+    const singleScriptChannels = scripts.filter((e) => !e.listChannels.length);
+    const groups = Object.groupBy(singleScriptChannels, (e) =>
       e.file ? e.file.dir + e.file.title : "[unnamed]",
     );
-    const mergedSingleaxisScripts = Object.entries(groups).flatMap(
+    const mergedSingleScriptChannels = Object.entries(groups).flatMap(
       ([title, scripts2]) => {
         if (!scripts2) return [];
         const allScripts = scripts2.sort(orderByChannel);
@@ -972,7 +972,7 @@ class Funscript {
         ];
       },
     );
-    return [...multiaxisScripts, ...mergedSingleaxisScripts];
+    return [...multiScriptChannels, ...mergedSingleScriptChannels];
   }
   channel;
   actions = [];
@@ -1010,8 +1010,8 @@ class Funscript {
           ]),
         )
       : channelsOrAxes;
-    this.channels = mapObject(channels ?? {}, (e) => {
-      return new base.AxisScript(e, { parent: this });
+    this.channels = mapObject(channels ?? {}, (e, channel) => {
+      return new base.Channel(e, { parent: this, channel });
     });
     if (extras?.isMerging) {
       const baseFile =
@@ -1056,6 +1056,9 @@ class Funscript {
   get listChannels() {
     return Object.values(this.channels);
   }
+  get allChannels() {
+    return [this, ...this.listChannels];
+  }
   normalize() {
     this.listChannels.forEach((e) => e.normalize());
     this.actions.forEach((e) => {
@@ -1094,6 +1097,11 @@ class Funscript {
   };
   toJSON(options) {
     const v = options?.version ?? (this.channels ? "2.0" : "1.0");
+    if (v === "1.0-list") {
+      return [this, ...this.listChannels].map((e) =>
+        e.toJSON({ version: "1.0" }),
+      );
+    }
     const ops = { ...options, root: false };
     return orderTrimJson(this, {
       version: v,
@@ -1105,7 +1113,7 @@ class Funscript {
         v === "1.1"
           ? Object.values(this.channels).map((axis) => axis.toJSON(ops))
           : undefined,
-      channel: undefined,
+      channel: v === "1.0" ? this.channel || undefined : undefined,
       channels:
         v === "2.0"
           ? mapObject(this.channels, (e) => e.toJSON(ops))
@@ -1121,6 +1129,9 @@ class Funscript {
     const json = this.toJSON(options);
     return formatJson(JSON.stringify(json, null, 2), options ?? {});
   }
+  toString() {
+    return this.toJsonText();
+  }
   clone() {
     const cloned = clone(this);
     cloned.file = this.file?.clone();
@@ -1128,17 +1139,18 @@ class Funscript {
   }
 }
 
-class AxisScript extends Funscript {
+class FunChannel extends Funscript {
   constructor(funscript, extras) {
     super(funscript, extras);
-    if (!this.channel) throw new Error("AxisScript: axis is not defined");
-    if (!this.parent) throw new Error("AxisScript: parent is not defined");
+    if (!this.channel) throw new Error("ScriptChannel: channel is not defined");
+    if (!this.parent) throw new Error("ScriptChannel: parent is not defined");
   }
   clone() {
     return this.parent.clone().channels[this.channel];
   }
   toJSON(options) {
     const json = super.toJSON(options);
+    if (options?.version === "1.0-list") return json;
     if (options?.root === false) {
       const parentMetadata = JSON.stringify(this.parent.metadata);
       if (
@@ -1151,17 +1163,17 @@ class AxisScript extends Funscript {
       ) {
         delete json.metadata;
       }
-      delete json.channel;
       delete json.axes;
       delete json.channels;
       delete json.version;
+      if (options?.version !== "1.0") delete json.channel;
     }
     return json;
   }
 }
-Funscript.AxisScript = AxisScript;
+Funscript.Channel = FunChannel;
 
-// ../../projects/funlib/src/manipulations.ts
+// ../../projects/funlib/src/utils/manipulations.ts
 function isPeak(actions, index) {
   const action = actions[index];
   const prevAction = actions[index - 1];

@@ -61,7 +61,8 @@ export default apiInitializer((api) => {
         const svg = funscript.then((f) => generateSvgBlobUrl(url, width, f));
 
         a.replaceWith(container);
-        container.append(img, icon, a);
+        const helpButton = createHelpButton();
+        container.append(img, icon, a, helpButton);
         if (container.nextSibling?.nodeType == 3) {
           const text = container.nextSibling;
           text.remove();

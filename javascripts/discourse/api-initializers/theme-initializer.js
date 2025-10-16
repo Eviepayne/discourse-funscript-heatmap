@@ -45,7 +45,8 @@ var theme_initializer_default = apiInitializer((api) => {
         const funscript = fetchFunscript(url);
         const svg = funscript.then((f) => generateSvgBlobUrl(url, width, f));
         a.replaceWith(container);
-        container.append(img, icon, a);
+        const helpButton = createHelpButton();
+        container.append(img, icon, a, helpButton);
         if (container.nextSibling?.nodeType == 3) {
           const text = container.nextSibling;
           text.remove();
@@ -181,6 +182,11 @@ var theme_initializer_default = apiInitializer((api) => {
         const helpButton = createHelpButton();
         const size = createTextSpan(` (0.0 KB)`);
         links2[0].container.replaceWith(container);
+        for (let link of links2) {
+          if (link.container.previousSibling?.nodeName === "BR") {
+            link.container.previousSibling.remove();
+          }
+        }
         details.append(summary, ...links2.map((l) => l.container));
         container.append(img, icon, a, size, details, helpButton);
         requestAnimationFrame(() => {
