@@ -231,6 +231,12 @@ export default apiInitializer((api) => {
         links[0]!.container.replaceWith(container);
 
         for (let link of links) {
+          if (
+            link.container.previousSibling?.nodeType === 3 &&
+            link.container.previousSibling.textContent?.trim() === ""
+          ) {
+            link.container.previousSibling.remove();
+          }
           if (link.container.previousSibling?.nodeName === "BR") {
             link.container.previousSibling.remove();
           }

@@ -183,6 +183,12 @@ var theme_initializer_default = apiInitializer((api) => {
         const size = createTextSpan(` (0.0 KB)`);
         links2[0].container.replaceWith(container);
         for (let link of links2) {
+          if (
+            link.container.previousSibling?.nodeType === 3 &&
+            link.container.previousSibling.textContent?.trim() === ""
+          ) {
+            link.container.previousSibling.remove();
+          }
           if (link.container.previousSibling?.nodeName === "BR") {
             link.container.previousSibling.remove();
           }
