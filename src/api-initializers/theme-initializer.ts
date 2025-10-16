@@ -228,6 +228,13 @@ export default apiInitializer((api) => {
         const size = createTextSpan(` (0.0 KB)`);
 
         links[0]!.container.replaceWith(container);
+
+        for (let link of links) {
+          if (link.container.previousSibling?.nodeName === "BR") {
+            link.container.previousSibling.remove();
+          }
+        }
+
         details.append(summary, ...links.map((l) => l.container));
         container.append(img, icon, a, size, details, helpButton);
 
