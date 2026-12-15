@@ -300,7 +300,11 @@ async function fetchFunscript(url: string): Promise<Funscript> {
   if (!response) {
     throw new Error(`Failed to fetch funscript: ${url}`);
   }
-
+  console.log("Funscript response", {
+    status: response.status,
+    type: response.type,
+    disposition: response.headers.get("Content-Disposition"),
+  });
   let filePath = response.headers
     .get("Content-Disposition")
     ?.match(/filename\*=UTF-8''([^]+.funscript)$/)?.[1];
